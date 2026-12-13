@@ -159,6 +159,17 @@ counted against that provider, once per run, and the run is left alone. At
 A deployment that keeps no clock of its own counts no provider as
 undelivered, however long it holds a run.
 
+### Decide which agents to show
+
+`list_agents()` and `list_llm_providers()` return everything registered, with
+`online` and `last_seen_at`. `last_seen_at` is when the entry last registered,
+not when its provider was last connected, so read `online` first: a provider
+that has been connected for a month has a month-old `last_seen_at`. Hiding
+entries that are offline and old is yours to do.
+
+A deployment that filters nothing shows every agent ever registered and not
+deleted.
+
 ### Keep the record
 
 Core never deletes a run, a thread or an event. Your own operations can —

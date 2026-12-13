@@ -624,12 +624,9 @@ class Funduq:
         return applied
 
     async def list_agents(self) -> list[AgentSummary]:
-        """List registered agents with `online` set to whether a provider is currently serving each."""
+        """List every registered agent with `online` set to whether a provider is currently serving each."""
         async with self.session() as session:
-            stored = await repo.list_agents(
-                session,
-                stale_hidden_window_seconds=self.settings.stale_hidden_window_seconds,
-            )
+            stored = await repo.list_agents(session)
         return [
             summary.model_copy(update={"online": self.is_serving(
                 AgentRef(provider_key=summary.provider_key, name=summary.name)
@@ -638,12 +635,9 @@ class Funduq:
         ]
 
     async def list_llm_providers(self) -> list[LlmSummary]:
-        """List registered LLM offerings with `online` set to whether a provider is currently serving each — the mirror of `list_agents`."""
+        """List every registered LLM offering with `online` set to whether a provider is currently serving each — the mirror of `list_agents`."""
         async with self.session() as session:
-            stored = await repo.list_llm_providers(
-                session,
-                stale_hidden_window_seconds=self.settings.stale_hidden_window_seconds,
-            )
+            stored = await repo.list_llm_providers(session)
         return [
             summary.model_copy(update={"online": self.is_serving_llm(
                 LlmRef(provider_key=summary.provider_key, name=summary.name)

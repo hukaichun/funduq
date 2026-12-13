@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
 import pytest
 from sqlalchemy import select, update
 
@@ -12,10 +10,8 @@ from funduq.schema import agents, providers
 from funduq_contract import Registration
 
 
-async def _listed(session, funduq):
-    return await repo.list_agents(
-        session, stale_hidden_window_seconds=funduq.settings.stale_hidden_window_seconds
-    )
+async def _listed(session):
+    return await repo.list_agents(session)
 
 
 async def test_registering_the_same_agent_twice_is_the_same_agent(session, new_identity):
@@ -64,25 +60,9 @@ async def test_omitting_an_agent_keeps_it_rather_than_removing_it(session, fundu
 
     await repo.register_agents(session, identity.public_key, [Registration(name="greeter")])
 
-    assert {a.name for a in await _listed(session, funduq)} == {"greeter", "translator"}
+    assert {a.name for a in await _listed(session)} == {"greeter", "translator"}
     assert await repo.resolve_agent(session, identity.public_key, "translator") is not None
     assert await repo.get_agent(session, translator) is not None
-
-
-async def test_list_agents_excludes_an_agent_nothing_has_heard_from_in_weeks(
-    session, funduq, new_identity
-):
-    identity = new_identity()
-    await repo.register_agents(session, identity.public_key, [Registration(name="greeter")])
-
-    assert len(await _listed(session, funduq)) == 1
-
-    await session.execute(
-        update(agents).values(last_seen_at=datetime.now(timezone.utc) - timedelta(days=30))
-    )
-    await session.commit()
-
-    assert await _listed(session, funduq) == []
 
 
 async def test_list_agents_reports_public_key_and_provider_name(session, funduq, new_identity):
@@ -90,7 +70,7 @@ async def test_list_agents_reports_public_key_and_provider_name(session, funduq,
     await repo.register_agents(session, identity.public_key, [Registration(name="greeter")], provider_name="Ada's Stall"
     )
 
-    listed = await _listed(session, funduq)
+    listed = await _listed(session)
     assert listed[0].provider_key == identity.public_key
     assert listed[0].provider_name == "Ada's Stall"
 
@@ -98,14 +78,14 @@ async def test_list_agents_reports_public_key_and_provider_name(session, funduq,
 async def test_provider_name_defaults_to_none_and_is_sticky_across_registrations(session, funduq, new_identity):
     identity = new_identity()
     await repo.register_agents(session, identity.public_key, [Registration(name="greeter")])
-    assert (await _listed(session, funduq))[0].provider_name is None
+    assert (await _listed(session))[0].provider_name is None
 
     await repo.register_agents(session, identity.public_key, [Registration(name="greeter")], provider_name="Ada's Stall"
     )
-    assert (await _listed(session, funduq))[0].provider_name == "Ada's Stall"
+    assert (await _listed(session))[0].provider_name == "Ada's Stall"
 
     await repo.register_agents(session, identity.public_key, [Registration(name="greeter")])
-    assert (await _listed(session, funduq))[0].provider_name == "Ada's Stall"
+    assert (await _listed(session))[0].provider_name == "Ada's Stall"
 
 
 async def test_an_agent_is_addressable_by_whose_it_is_and_what_it_is_called(session, new_identity):

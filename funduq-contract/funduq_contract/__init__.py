@@ -1,6 +1,6 @@
 """What both sides of funduq agree the bytes are."""
 
-CONTRACT_REVISION = 28
+CONTRACT_REVISION = 29
 """Which revision of funduq's contract this package implements."""
 
 from funduq_contract.chain import (
