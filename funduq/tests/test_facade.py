@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import update
 
 from tests.conftest import publish_agents, publish_offline
 
@@ -11,6 +13,7 @@ from funduq.pause import open_asks
 from funduq.core import Funduq
 from funduq.errors import NoPendingAsk, RunNotCancellable
 from funduq.models import AgentRef
+from funduq.schema import agents
 from funduq_contract import Registration
 
 
@@ -110,6 +113,20 @@ async def test_roster_and_agent_lookup(funduq, new_identity, attach):
 
     assert (await funduq.get_agent(agent_id)).name == "echo"
     assert await funduq.get_agent(AgentRef(provider_key=agent_id.provider_key, name="nope")) is None
+
+
+async def test_a_provider_connected_for_weeks_stays_on_the_roster(funduq, new_identity, attach):
+    """`last_seen_at` is written at registration only, so a link that never drops grows an old one while it serves. The roster lists everyone; hiding is the host's."""
+    identity = new_identity()
+    await _register(funduq, "echo", identity)
+    await attach(identity, EchoProvider(), ["echo"])
+    async with funduq.session() as session:
+        await session.execute(
+            update(agents).values(last_seen_at=datetime.now(timezone.utc) - timedelta(days=30))
+        )
+        await session.commit()
+
+    assert [(a.name, a.online) for a in await funduq.list_agents()] == [("echo", True)]
 
 
 async def test_cancel_a_running_agent(funduq, new_identity, attach):

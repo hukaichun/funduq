@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import delete, func, insert, inspect, or_, select, text, update
@@ -254,13 +254,8 @@ async def resolve_agent(session: AsyncSession, provider: str, name: str) -> Agen
     return AgentRecord(**row) if row else None
 
 
-async def list_llm_providers(
-    session: AsyncSession,
-    *,
-    stale_hidden_window_seconds: int,
-) -> list[LlmSummary]:
-    """Lists registered LLM offerings, excluding any not seen within `stale_hidden_window_seconds` — the mirror of `list_agents`."""
-    stale_cutoff = datetime.now(timezone.utc) - timedelta(seconds=stale_hidden_window_seconds)
+async def list_llm_providers(session: AsyncSession) -> list[LlmSummary]:
+    """Lists every registered LLM offering — the mirror of `list_agents`."""
     rows = (
         await session.execute(
             select(
@@ -276,7 +271,6 @@ async def list_llm_providers(
                     providers, providers.c.public_key == llm_providers.c.provider_key
                 )
             )
-            .where(llm_providers.c.last_seen_at >= stale_cutoff)
             .order_by(llm_providers.c.name)
         )
     ).mappings().all()
@@ -293,13 +287,8 @@ async def list_llm_providers(
     ]
 
 
-async def list_agents(
-    session: AsyncSession,
-    *,
-    stale_hidden_window_seconds: int,
-) -> list[AgentSummary]:
-    """Lists registered agents, excluding any not seen within `stale_hidden_window_seconds`."""
-    stale_cutoff = datetime.now(timezone.utc) - timedelta(seconds=stale_hidden_window_seconds)
+async def list_agents(session: AsyncSession) -> list[AgentSummary]:
+    """Lists every registered agent. `last_seen_at` is when it last registered; which of them to show is the host's decision."""
     rows = (
         await session.execute(
             select(
@@ -313,7 +302,6 @@ async def list_agents(
             .select_from(
                 agents.outerjoin(providers, providers.c.public_key == agents.c.provider_key)
             )
-            .where(agents.c.last_seen_at >= stale_cutoff)
             .order_by(agents.c.name)
         )
     ).mappings().all()

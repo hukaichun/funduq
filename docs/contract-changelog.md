@@ -28,6 +28,24 @@ entries below say what to change and not only what moved.
 
 ---
 
+## Revision 29 — 2026-12-13
+
+**The roster lists every registered agent.** `CoreSettings.stale_hidden_window_seconds`
+is gone. `list_agents()` and `list_llm_providers()` used to leave out anything
+that had not *registered* within that window, so a provider that stayed
+connected for longer disappeared from the list while it was still serving.
+Both now return everything registered, each with `online` and `last_seen_at`
+(when it last registered), and which entries to show is the host's decision.
+
+Migration for a host: drop `stale_hidden_window_seconds` from the
+`CoreSettings` you construct. To keep hiding old entries, filter the list
+yourself: an entry that is not `online` and whose `last_seen_at` is too old
+for you.
+
+Nothing changes for an agent provider.
+
+---
+
 ## Revision 28 — 2026-10-28
 
 **What funduq writes under `forwardedProps.funduq` is one shape, defined once.**
